@@ -40,6 +40,13 @@ elem:{phys:'физ.',fire:'огонь',cold:'холод',light:'молния',un
 upgrade:'улучшение из',goldNote:'цена Atlas — можно найти в мире',enemyOnly:'только у врага',stronghold:'улучшение в крепости',
 tip:{life:'Жизнь',dmg:'Урон',lpp:'Жизнь на 1 Power',dpp:'Урон на 1 Power',gold:'Цена Atlas',weak:'Уязвим',res:'Сопротивление',src:'Где взять',x2:'×2 удара'},
 assumed:'* допущение: ни один источник не указывает',
+shotBtn:'Со скриншота',shotEnemy:'Враг со скриншота',shotPool:'Резерв со скриншота',shotTitle:'Заполнить со скриншота',
+shotHint:'Вставьте скриншот: Ctrl+V (в Windows снимок области — Win+Shift+S), перетащите файл сюда или нажмите, чтобы выбрать.',
+shotTip:'Подойдёт окно миссии (Enemy Power, 2 ряда по 4) или окно Reserve Troops. Лучше снимать только область с войсками.',
+shotWork:'Распознаю…',shotNone:'Не нашёл клетки с войсками. Снимите область поближе: только сетку с портретами.',
+shotFound:'Найдено клеток',shotLow:'проверьте',shotFix:'Клик по названию — выбрать другое войско. Числа можно исправить.',
+shotToEnemy:'Заполнить доску врага',shotToPool:'Записать в мой резерв',shotReplace:'заменить текущий резерв',shotAgain:'Другой скриншот',
+shotPasteHint:'Ctrl+V — вставить скриншот',
 },en:{
 title:'Conquerors of Wraeclast — Troop Counters',
 subtitle:'Path of Exile 2 · 1.0 league. Pick enemy troops and get the troops to field against them and how to place your army.',
@@ -77,6 +84,13 @@ elem:{phys:'phys.',fire:'fire',cold:'cold',light:'lightning',unholy:'unholy'},
 upgrade:'upgrade of',goldNote:'Atlas cost — can be found in the world',enemyOnly:'enemy only',stronghold:'stronghold upgrade',
 tip:{life:'Life',dmg:'Damage',lpp:'Life per Power',dpp:'Damage per Power',gold:'Atlas cost',weak:'Vulnerable',res:'Resistant',src:'Source',x2:'×2 hits'},
 assumed:'* assumption: no source lists it',
+shotBtn:'From screenshot',shotEnemy:'Enemy from screenshot',shotPool:'Reserve from screenshot',shotTitle:'Fill from a screenshot',
+shotHint:'Paste a screenshot: Ctrl+V (Windows area capture — Win+Shift+S), drop a file here or click to choose one.',
+shotTip:'Works with the mission window (Enemy Power, 2 rows of 4) or the Reserve Troops window. Capture just the troop grid if you can.',
+shotWork:'Recognising…',shotNone:'No troop cells found. Capture a tighter area: just the grid with portraits.',
+shotFound:'Cells found',shotLow:'check',shotFix:'Click a name to pick another troop. Counts are editable.',
+shotToEnemy:'Fill the enemy board',shotToPool:'Save as my reserve',shotReplace:'replace the current reserve',shotAgain:'Another screenshot',
+shotPasteHint:'Ctrl+V — paste a screenshot',
 }};
 const PROPS={ru:{
 eff:['Эффективен против: ','+100% урона по этому типу'],blockR:['Блок дальних атак','−75% урона от дальних атак'],breakS:['Ломает щиты','соседние враги не могут блокировать'],
@@ -250,6 +264,66 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 dlg.addEventListener('close',()=>{tip.hidden=true});
 $('#dlgB').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;dlg.close();pk.cb&&pk.cb(b.dataset.id)});
 
+// ================= screenshot import =================
+const shotDlg=$('#shotDlg');let SH={mode:'enemy',res:null,busy:false,replace:true};
+function openShot(mode,file){SH.mode=mode;SH.res=null;renderShot();if(!shotDlg.open)shotDlg.showModal();if(file)runShot(file)}
+async function runShot(file){
+  SH.busy=true;SH.res=null;renderShot();
+  try{SH.res=await SHOT.recognize(file);}catch(e){SH.res={cells:[],err:String(e)}}
+  SH.busy=false;
+  if(SH.res.cells.length&&SH.res.cells.length!==8&&SH.mode==='enemy'&&S.tab==='pool')SH.mode='pool';
+  if(SH.res.cells.length===8&&SH.res.rows.length===2&&SH.mode==='pool'&&!Object.keys(S.pool).length)SH.mode='enemy';
+  renderShot();
+}
+function renderShot(){
+  $('#shotTitle').textContent=t('shotTitle');
+  const B=$('#shotB');
+  if(SH.busy){B.innerHTML=`<p><span class="spin"></span> ${t('shotWork')}</p>`;return}
+  if(!SH.res){
+    B.innerHTML=`<label class="drop" id="drop"><input type="file" accept="image/*" id="shotFile" hidden>${t('shotHint')}<span class="note">${t('shotTip')}</span></label>`;
+    const d=$('#drop');
+    d.ondragover=e=>{e.preventDefault();d.classList.add('over')};d.ondragleave=()=>d.classList.remove('over');
+    d.ondrop=e=>{e.preventDefault();d.classList.remove('over');const f=e.dataTransfer.files[0];if(f)runShot(f)};
+    $('#shotFile').onchange=e=>{const f=e.target.files[0];if(f)runShot(f)};
+    return;
+  }
+  const r=SH.res,cs=r.cells;
+  if(!cs.length){B.innerHTML=`<p class="note">${t('shotNone')}</p><p><button class="btn ghost" id="shotAgain">${t('shotAgain')}</button></p>`;$('#shotAgain').onclick=()=>{SH.res=null;renderShot()};return}
+  const tot=cs.reduce((s,c)=>s+(c.n||0)*UNIT[c.id].power,0);
+  const boxes=cs.map((c,i)=>`<i class="${c.score<.8?'low':''}" style="left:${c.box.x/r.width*100}%;top:${c.box.y/r.height*100}%;width:${c.box.w/r.width*100}%;height:${c.box.h/r.height*100}%"><span>${i+1}</span></i>`).join('');
+  const list=cs.map((c,i)=>{const u=UNIT[c.id];return `<div class="srow"><span class="note">${i+1}</span>${img(u)}<div><div class="uname" data-pick="${i}" data-u="${u.id}">${esc(nm(u))}${sub(u)?`<small>${esc(sub(u))}</small>`:''}</div>${c.score<.8?`<span class="lowc">${t('shotLow')}</span>`:''}</div><input class="num" type="number" min="0" data-cnt="${i}" value="${c.n??''}"></div>`}).join('');
+  const canEnemy=cs.length<=8;
+  B.innerHTML=`<div class="shotgrid"><div class="shotimg"><img src="${r.url}" alt="">${boxes}</div>
+   <div><div class="note">${t('shotFound')}: ${cs.length} · ${fmt(tot)} Power. ${t('shotFix')}</div>${list}
+   <div class="shotact">${canEnemy?`<button class="btn${SH.mode==='enemy'?'':' ghost'}" id="toEnemy">${t('shotToEnemy')}</button>`:''}
+   <button class="btn${SH.mode==='pool'?'':' ghost'}" id="toPool">${t('shotToPool')}</button>
+   <label class="ck"><input type="checkbox" id="shotRepl" ${SH.replace?'checked':''}>${t('shotReplace')}</label>
+   <button class="btn ghost sm" id="shotAgain">${t('shotAgain')}</button></div></div></div>`;
+  B.querySelectorAll('[data-pick]').forEach(el=>el.onclick=()=>{const i=+el.dataset.pick;openPicker(UNITS,id=>{cs[i].id=id;cs[i].score=1;renderShot()})});
+  B.querySelectorAll('[data-cnt]').forEach(el=>el.onchange=()=>{const v=Math.max(0,Math.round(+el.value||0));cs[+el.dataset.cnt].n=v;renderShot()});
+  $('#shotRepl').onchange=e=>{SH.replace=e.target.checked};
+  $('#shotAgain').onclick=()=>{SH.res=null;renderShot()};
+  const te=$('#toEnemy');if(te)te.onclick=()=>{
+    const rows=[...new Set(cs.map(c=>c.row))].sort((a,b)=>a-b),E=Array(8).fill(null);
+    cs.forEach(c=>{const ri=rows.indexOf(c.row);const back=rows.length>1&&ri===0;const idx=(back?4:0)+c.col;if(idx<8&&c.n>0)E[idx]={id:c.id,n:c.n}});
+    S.enemy=E;S.cur.enemy='';save();shotDlg.close();showTab();
+  };
+  $('#toPool').onclick=()=>{
+    // replace: the screenshot is the whole reserve (same troop twice -> summed); merge: screenshot counts overwrite
+    const P=SH.replace?{}:{...S.pool},seen={};
+    cs.forEach(c=>{if(!(c.n>0))return;P[c.id]=(seen[c.id]?P[c.id]:0)+c.n;seen[c.id]=1});
+    S.pool=P;S.cur.pool='';save();shotDlg.close();if(S.tab!=='pool'){S.tab='pool'}showTab();
+  };
+}
+$('#shotClose').onclick=()=>shotDlg.close();
+shotDlg.addEventListener('click',e=>{if(e.target===shotDlg)shotDlg.close()});
+document.addEventListener('paste',e=>{
+  const it=[...(e.clipboardData||{}).items||[]].find(i=>i.type.startsWith('image/'));if(!it)return;
+  if(!shotDlg.open&&!['board','pool'].includes(S.tab))return;
+  e.preventDefault();const f=it.getAsFile();
+  if(shotDlg.open)runShot(f);else openShot(S.tab==='pool'?'pool':'enemy',f);
+});
+
 // ================= presets =================
 function presetBar(kind,get,set,after){
   const P=S.presets[kind],names=Object.keys(P).sort((a,b)=>a.localeCompare(b));
@@ -393,12 +467,13 @@ function renderBoard(){
   const pb=enemyPresets(renderBoard);
   el.innerHTML=`<h2>${t('boardH')}</h2><p class="lead">${t('boardLead')}</p>
   <div class="box">${settingsHTML(true)}${pb.html}
-  <div class="row" style="margin-top:10px"><button class="btn" id="go">${t('optimise')}</button><button class="btn ghost" id="clrE">${t('clearEn')}</button><button class="btn ghost" id="clrM">${t('clearMy')}</button><span id="st" class="note"></span></div></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="go">${t('optimise')}</button><button class="btn ghost" id="shotE">${t('shotEnemy')}</button><button class="btn ghost" id="clrE">${t('clearEn')}</button><button class="btn ghost" id="clrM">${t('clearMy')}</button><span id="st" class="note"></span></div></div>
   <div class="cols2"><div>${boardHTML(S.enemy,my,res)}</div><div>${res?summaryHTML(res):''}</div></div>
   ${res?`<h3>${t('recruit')}</h3>${explainHTML(res)}`:''}<div id="perCell"></div>`;
   pb.bind(el);bindSettings(el,renderBoard);
   bindBoards(el,()=>S.myB,b=>{S.myB=b},renderBoard);
   $('#clrE').onclick=()=>{S.enemy=Array(8).fill(null);S.cur.enemy='';save();renderBoard()};
+  $('#shotE').onclick=()=>openShot('enemy');
   $('#clrM').onclick=()=>{S.myB=Array(8).fill(null);save();renderBoard()};
   $('#go').onclick=()=>{
     if(!S.enemy.some(Boolean)){$('#st').textContent=t('emptyEnemy');return}
@@ -432,12 +507,12 @@ function renderPool(){
   const pb=poolPresets(renderPool),eb=enemyPresets(renderPool);
   el.innerHTML=`<h2>${t('poolH')}</h2><p class="lead">${t('poolLead')}</p>
   <div class="box">${pb.html}
-   <div class="srch"><input type="search" id="poolQ" placeholder="${t('poolSearch')}" autocomplete="off"><div class="sugg" id="sugg" hidden></div></div>
+   <div class="row" style="gap:10px;align-items:center"><div class="srch" style="flex:1;margin:12px 0 10px"><input type="search" id="poolQ" placeholder="${t('poolSearch')}" autocomplete="off"><div class="sugg" id="sugg" hidden></div></div><button class="btn ghost" id="shotP">${t('shotPool')}</button></div>
    ${ids.length?`<div class="scroll"><table class="t pt"><tbody>${ids.map(id=>{const u=UNIT[id],n=S.pool[id];return `<tr><td>${img(u)}</td><td>${uName(u)}</td><td>${facChip(u)}</td><td class="n"><input class="num" type="number" min="0" step="1" data-id="${id}" value="${n}"> × ${u.power}</td><td class="n">${fmt(n*u.power)} Power</td><td><button class="btn ghost sm" data-rm="${id}">×</button></td></tr>`}).join('')}
    <tr><td></td><td colspan="3"><b>${t('poolTotal')}</b></td><td class="n"><b>${fmt(tot)}</b></td><td></td></tr></tbody></table></div>`:`<p class="note">${t('noPool')}</p>`}
   </div>
   <div class="box">${settingsHTML(false)}${eb.html}
-  <div class="row" style="margin-top:10px"><button class="btn" id="go2">${t('arrange')}</button><button class="btn ghost" id="clrE2">${t('clearEn')}</button><span id="st2" class="note"></span></div></div>
+  <div class="row" style="margin-top:10px"><button class="btn" id="go2">${t('arrange')}</button><button class="btn ghost" id="shotE2">${t('shotEnemy')}</button><button class="btn ghost" id="clrE2">${t('clearEn')}</button><span id="st2" class="note"></span></div></div>
   <div class="cols2"><div>${boardHTML(S.enemy,my,res)}</div><div>${res?summaryHTML(res):''}</div></div>
   ${res?`<h3>${ru()?'Расстановка':'Placement'}</h3>${explainHTML(res)}`:''}${poolExtra()}`;
   pb.bind(el);eb.bind(el);bindSettings(el,renderPool);
@@ -453,6 +528,7 @@ function renderPool(){
   el.querySelectorAll('input[data-id]').forEach(inp=>inp.onchange=()=>{const v=Math.max(0,Math.floor(+inp.value||0));if(v)S.pool[inp.dataset.id]=v;else delete S.pool[inp.dataset.id];save();renderPool()});
   el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{delete S.pool[b.dataset.rm];save();renderPool()});
   $('#clrE2').onclick=()=>{S.enemy=Array(8).fill(null);S.cur.enemy='';save();renderPool()};
+  $('#shotE2').onclick=()=>openShot('enemy');$('#shotP').onclick=()=>openShot('pool');
   $('#go2').onclick=()=>{
     const mine=poolSide();
     if(!S.enemy.some(Boolean)){$('#st2').textContent=t('emptyEnemy');return}

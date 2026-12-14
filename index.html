@@ -235,6 +235,23 @@ table.pt td:first-child{width:56px}
 .prose li::marker{color:var(--mute)}
 .spin{display:inline-block;width:16px;height:16px;border:2px solid var(--ink2);border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-3px}
 @keyframes sp{to{transform:rotate(360deg)}}
+/* screenshot import */
+#shotDlg{width:min(1100px,96vw)}
+.drop{border:1px dashed #4a463f;border-radius:6px;padding:34px 18px;text-align:center;color:var(--ink);cursor:pointer}
+.drop.over{border-color:#bdb9b1;background:#12110f}
+.drop .note{display:block;margin-top:6px}
+.shotgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:start}
+@media(max-width:820px){.shotgrid{grid-template-columns:minmax(0,1fr)}}
+.shotimg{position:relative}
+.shotimg img{width:100%;display:block;border-radius:4px}
+.shotimg i{position:absolute;border:2px solid #8888ff;border-radius:3px;font-style:normal;color:#fff;font-size:12px;background:#0006}
+.shotimg i.low{border-color:#e0a83c}
+.shotimg i span{position:absolute;left:2px;top:0;background:#000a;padding:0 3px}
+.srow{display:grid;grid-template-columns:22px 44px minmax(0,1fr) 92px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #16130f}
+.srow .uname{cursor:pointer}
+.srow .uname:hover{color:#fff;text-decoration:underline}
+.srow .lowc{color:#e0a83c;font-size:13px}
+.shotact{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:14px}
 footer{border-top:1px solid var(--line);padding:16px 0 30px;color:var(--mute);font-size:14.5px}
 @media(max-width:640px){header.hero{background-size:auto 100%;background-position:right -160px top 0;min-height:0}
  .cell{min-height:112px;padding:4px 2px}.cell .por{width:40px;height:40px}.cell .nm{font-size:13px;padding:0 12px}.cell .cn input{width:54px}.cell .cn span{display:none}
@@ -277,9 +294,12 @@ footer{border-top:1px solid var(--line);padding:16px 0 30px;color:var(--mute);fo
   <section class="panel prose" id="p-how"></section>
 </main>
 <footer class="wrap" data-t="footer"></footer>
+<dialog id="shotDlg"><div class="dlg-h"><div class="r1"><b class="k" id="shotTitle"></b><span style="flex:1"></span><button class="btn ghost sm" id="shotClose">✕</button></div></div><div class="dlg-b" id="shotB"></div></dialog>
 <dialog id="dlg"><div class="dlg-h"><div class="r1"><input type="search" id="dlgQ"><button class="btn ghost sm" id="dlgClose">✕</button></div><div id="dlgF"></div></div><div class="dlg-b" id="dlgB"></div></dialog>
 <script src="data.js"></script>
 <script src="sim.js"></script>
+<script src="digits.js"></script>
+<script src="shot.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

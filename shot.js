@@ -1,0 +1,177 @@
+// Screenshot import: finds the troop cells of a PoE2 Conquerors screen (mission enemy board 2x4,
+// or the Reserve Troops grid), matches each cell against the medium portraits (img/med) and reads
+// the count with Tesseract.js (loaded on first use).
+(function(){
+const FW=30,FH=26;               // feature size (medium portraits are 139x119)
+const NUM={x0:.22,x1:.78,y0:.72}; // number plate area, ignored when matching
+let REF=null;
+
+function loadImg(src){return new Promise((ok,err)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=err;i.src=src})}
+function feat(src,sx,sy,sw,sh){
+  const c=document.createElement('canvas');c.width=FW;c.height=FH;
+  const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,sx,sy,sw,sh,0,0,FW,FH);
+  const d=g.getImageData(0,0,FW,FH).data,v=[];
+  for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){
+    if(y>=FH*NUM.y0&&x>=FW*NUM.x0&&x<FW*NUM.x1)continue;
+    const k=(y*FW+x)*4;v.push(d[k],d[k+1],d[k+2]);
+  }
+  let m=0;for(const a of v)m+=a;m/=v.length;
+  let n=0;for(let i=0;i<v.length;i++){v[i]-=m;n+=v[i]*v[i]}
+  n=Math.sqrt(n)||1;for(let i=0;i<v.length;i++)v[i]/=n;
+  return v;
+}
+async function refs(){
+  if(REF)return REF;
+  const out=[];
+  await Promise.all(UNITS.map(async u=>{try{const im=await loadImg('img/med/'+u.img+'.webp');out.push({id:u.id,f:feat(im,0,0,im.width,im.height)})}catch(e){}}));
+  REF=out;return out;
+}
+const dot=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s};
+
+// ---- cell detection: every cell has a thin frame -> long straight edges with a constant pitch; 4 columns ----
+function gray(cv){const W=cv.width,H=cv.height,d=cv.getContext('2d').getImageData(0,0,W,H).data,G=new Float32Array(W*H);for(let i=0,k=0;i<W*H;i++,k+=4)G[i]=.299*d[k]+.587*d[k+1]+.114*d[k+2];return G}
+function lines(G,W,H,vertical,T,lo,hi){ // longest straight edge run per column (vertical) or row
+  const L=vertical?W:H,A=vertical?H:W,out=new Float32Array(L);
+  const at=(l,a)=>vertical?G[a*W+l]:G[l*W+a];
+  for(let l=2;l<L-2;l++){
+    let run=0,best=0;
+    for(let a=(lo||0);a<(hi||A);a++){
+      let e=0;for(let o=-1;o<=1;o++){const ll=l+o,v=Math.abs(at(ll+1,a)-at(ll-1,a));if(v>e)e=v}
+      if(e>T){run++;if(run>best)best=run}else run=0;
+    }
+    out[l]=best;
+  }
+  return out;
+}
+function cands(prof,minRun){const c=[];for(let i=1;i<prof.length-1;i++)if(prof[i]>=minRun&&prof[i]>=prof[i-1]&&prof[i]>=prof[i+1]){if(c.length&&i-c[c.length-1].p<=2){if(prof[i]>c[c.length-1].v)c[c.length-1]={p:i,v:prof[i]}}else c.push({p:i,v:prof[i]})}return c}
+function near(c,x,tol){let b=null;for(const o of c)if(Math.abs(o.p-x)<=tol&&(!b||o.v>b.v))b=o;return b}
+function detect(cv){
+  const W=cv.width,H=cv.height,G=gray(cv),T=22;
+  const V=lines(G,W,H,true,T),cv0=cands(V,H*.06);
+  // 4 cells: left edges x0+k*p (k=0..3) and right edges x0+w+k*p
+  let best=null;
+  for(let i=0;i<cv0.length;i++)for(let j=i+1;j<cv0.length;j++){
+    const p=cv0[j].p-cv0[i].p;if(p<W*.07||p>W*.4)continue;
+    const tol=Math.max(2,p*.03);let sc=cv0[i].v+cv0[j].v,ok=2;
+    for(const k of [2,3]){const m=near(cv0,cv0[i].p+k*p,tol);if(m){sc+=m.v;ok++}}
+    if(ok<4)continue;
+    // right edges
+    let bw=null;
+    for(let w=Math.round(p*.78);w<=Math.round(p*.99);w++){let s2=0,n=0;for(let k=0;k<4;k++){const m=near(cv0,cv0[i].p+w+k*p,1.5);if(m){s2+=m.v;n++}}if(n>=3&&(!bw||s2>bw.s))bw={w,s:s2}}
+    if(!bw)continue;sc+=bw.s;
+    if(!best||sc>best.sc)best={sc,x0:cv0[i].p,p,w:bw.w};
+  }
+  if(!best)return [];
+  const {x0,p,w}=best,xR=x0+3*p+w;
+  const Hh=lines(G,W,H,false,T,x0,xR),ch0=cands(Hh,w*.55);
+  const h=Math.round(w*119/139),q0=p-w+h; // expected row pitch
+  let rb=null;
+  for(let i=0;i<ch0.length;i++){ // top edge of first row, then chain rows with pitch ~q
+    const top=ch0[i].p;const bot=near(ch0,top+h,Math.max(3,h*.08));if(!bot)continue;
+    const hh=bot.p-top;let q=null,qs=-1;
+    for(const o of ch0){const dq=o.p-top;if(dq>hh*1.02&&dq<hh*1.35&&o.v>qs){qs=o.v;q=dq}}
+    if(q===null)q=p-w+hh;
+    let n=1,sc=ch0[i].v+bot.v;
+    while(true){const t2=near(ch0,top+n*q,Math.max(3,q*.04));if(!t2)break;sc+=t2.v;n++}
+    if(!rb||n>rb.n||(n===rb.n&&sc>rb.sc))rb={top,hh,q,n,sc};
+  }
+  if(!rb)return [];
+  // cells that are actually filled (not empty slots): enough contrast inside
+  const filled=(x,y)=>{let s=0,s2=0,c=0;for(let yy=y+4;yy<y+rb.hh-4;yy+=2)for(let xx=x+4;xx<x+w-4;xx+=2){const v=G[yy*W+xx];s+=v;s2+=v*v;c++}const m=s/c;return m>28&&Math.sqrt(s2/c-m*m)>12};
+  const rowAt=y=>{const row=[];if(y<0||y+rb.hh>H)return row;for(let k=0;k<4;k++){const x=Math.round(x0+k*p);if(filled(x,y))row.push({x,y,w,h:rb.hh})}return row};
+  const rows=[];
+  for(let r=0;r<rb.n;r++){const row=rowAt(Math.round(rb.top+r*rb.q));if(row.length)rows.push(row)}
+  // rows above / below the chain whose edges were too weak to be found
+  for(let y=Math.round(rb.top-rb.q);;y-=Math.round(rb.q)){const row=rowAt(y);if(!row.length)break;rows.unshift(row)}
+  for(let y=Math.round(rb.top+rb.n*rb.q);;y+=Math.round(rb.q)){const row=rowAt(y);if(!row.length)break;rows.push(row)}
+  return rows;
+}
+// grid from a user-drawn rectangle around all cells (fallback)
+function gridFromRect(cv,R,nRows){
+  const p=R.w/4.0,w=p*.93,q=nRows?R.h/nRows:p*(119/139)+p*.07,n=nRows||Math.max(1,Math.round(R.h/q)),hh=Math.min(q*.93,w*119/139+2);
+  const rows=[];for(let r=0;r<n;r++){const row=[];for(let k=0;k<4;k++)row.push({x:Math.round(R.x+k*p+(p-w)/2),y:Math.round(R.y+r*(R.h/n)+(R.h/n-hh)/2),w:Math.round(w),h:Math.round(hh)});rows.push(row)}
+  return rows;
+}
+
+// ---- digits: white glyphs on the black plate, matched against digit templates ----
+const DW=10,DH=14;
+let DT=null; // [{d, v(feature), ar}]
+function glyphs(cv,b){
+  const sx=Math.round(b.x+b.w*.14),sy=Math.round(b.y+b.h*.56),sw=Math.round(b.w*.72),sh=Math.round(Math.min(b.h*.44,cv.height-b.y-b.h*.56));
+  const d=cv.getContext('2d').getImageData(sx,sy,sw,sh).data,on=new Uint8Array(sw*sh),L=new Float32Array(sw*sh),grey=[];
+  for(let i=0,k=0;i<sw*sh;i++,k+=4){const r=d[k],g=d[k+1],bb=d[k+2];L[i]=.299*r+.587*g+.114*bb;if(Math.max(r,g,bb)-Math.min(r,g,bb)<60)grey.push(L[i])}
+  grey.sort((a,b)=>a-b);const P=grey.length?grey[Math.floor(grey.length*.985)]:255,th=Math.max(55,P*.62);
+  for(let i=0,k=0;i<sw*sh;i++,k+=4){const r=d[k],g=d[k+1],bb=d[k+2];on[i]=L[i]>th&&Math.max(r,g,bb)-Math.min(r,g,bb)<60?1:0}
+  return comps(on,sw,sh);
+}
+function comps(on,W,H){
+  const lab=new Int32Array(W*H),cs=[];let id=0;
+  for(let i=0;i<W*H;i++){if(!on[i]||lab[i])continue;id++;let x0=1e9,y0=1e9,x1=-1,y1=-1,n=0;const st=[i],px=[];lab[i]=id;
+    while(st.length){const p=st.pop(),x=p%W,y=(p/W)|0;n++;px.push(p);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const xx=x+ox,yy=y+oy;if(xx<0||yy<0||xx>=W||yy>=H)continue;const q=yy*W+xx;if(on[q]&&!lab[q]){lab[q]=id;st.push(q)}}}
+    cs.push({x0,y0,x1,y1,n,px,id});}
+  if(!cs.length)return [];
+  // digits: not touching the crop border, tall enough, roughly on one baseline
+  let g=cs.filter(c=>c.x0>0&&c.x1<W-1&&c.y0>0&&c.y1<H-1&&c.y1-c.y0+1>=H*.14&&(c.x1-c.x0+1)/(c.y1-c.y0+1)<1.05&&c.y1-c.y0+1<H*.7);
+  if(!g.length)return [];
+  const mh=Math.max(...g.map(c=>c.y1-c.y0+1));
+  g=g.filter(c=>c.y1-c.y0+1>=mh*.6);
+  const base=g.length?g.map(c=>c.y1).sort((a,b)=>a-b)[g.length>>1]:0;
+  g=g.filter(c=>Math.abs(c.y1-base)<=Math.max(2,mh*.25)).sort((a,b)=>a.x0-b.x0);
+  return g.map(c=>{const w=c.x1-c.x0+1,h=c.y1-c.y0+1,m=new Float32Array(DW*DH);
+    const set=new Set(c.px);
+    for(let y=0;y<DH;y++)for(let x=0;x<DW;x++){ // area sampling
+      let s=0,t=0;const ya=c.y0+y*h/DH,yb=c.y0+(y+1)*h/DH,xa=c.x0+x*w/DW,xb=c.x0+(x+1)*w/DW;
+      for(let yy=Math.floor(ya);yy<Math.ceil(yb);yy++)for(let xx=Math.floor(xa);xx<Math.ceil(xb);xx++){t++;if(set.has(yy*W+xx))s++}
+      m[y*DW+x]=t?s/t:0}
+    return {v:norm(m),ar:w/h,gap:c.x0}});
+}
+function norm(m){let mu=0;for(const a of m)mu+=a;mu/=m.length;const v=Array.from(m,a=>a-mu);let n=0;for(const a of v)n+=a*a;n=Math.sqrt(n)||1;return v.map(a=>a/n)}
+function fontTemplates(){
+  const out=[];
+  for(const font of ['FontinR','Georgia','Times New Roman','Alegreya'])for(const wt of ['normal','bold'])for(let dg=0;dg<10;dg++){
+    const c=document.createElement('canvas');c.width=60;c.height=70;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,60,70);
+    g.fillStyle='#fff';g.font=`${wt} 48px "${font}"`;g.textBaseline='alphabetic';g.fillText(String(dg),8,56);
+    const d=g.getImageData(0,0,60,70).data,on=new Uint8Array(60*70);for(let i=0,k=0;i<on.length;i++,k+=4)on[i]=d[k]>128?1:0;
+    const gl=comps(on,60,70);if(gl.length===1)out.push({d:dg,v:gl[0].v,ar:gl[0].ar,w:.85});
+  }
+  return out;
+}
+function readNumber(cv,b){
+  if(!DT)DT=[...(window.SHOT_DIGITS||[]).map(t=>({d:t.d,v:norm(Float32Array.from(t.m.split('').map(ch=>parseInt(ch,16)/15))),ar:t.ar,w:1})),...fontTemplates()];
+  const gs=glyphs(cv,b);if(!gs.length)return {n:null,conf:0};
+  let txt='',conf=1;
+  for(const g of gs){let best=null;for(const t of DT){const s=(dot(g.v,t.v)-Math.abs(g.ar-t.ar)*.6)*t.w;if(!best||s>best.s)best={d:t.d,s}}txt+=best.d;conf=Math.min(conf,best.s)}
+  return {n:parseInt(txt,10),conf};
+}
+
+async function recognize(file,progress,opt){
+  opt=opt||{};
+  const url=typeof file==='string'?file:URL.createObjectURL(file);
+  const im=await loadImg(url);
+  const sc=Math.min(1,1400/im.width);
+  const cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);
+  cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+  progress&&progress('detect');
+  const rows=detect(cv);
+  const R=await refs();
+  const cells=[];
+  rows.forEach((row,ri)=>row.forEach((b,ci)=>{
+    const ix=b.w*.04,iy=b.h*.04;
+    let sc=R.map(r=>({id:r.id,s:dot(feat(cv,b.x+ix,b.y+iy,b.w-2*ix,b.h-2*iy),r.f)})).sort((a,b)=>b.s-a.s);
+    // refine: small shifts / scales, best score per candidate among the top 12
+    const top=sc.slice(0,12).map(o=>({id:o.id,s:o.s,f:R.find(r=>r.id===o.id).f}));
+    const st=b.w*.02;
+    for(const k of [.94,1,1.06])for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){
+      const w=(b.w-2*ix)*k,h=(b.h-2*iy)*k,x=b.x+b.w/2-w/2+dx*st,y=b.y+b.h/2-h/2+dy*st;
+      const f=feat(cv,x,y,w,h);for(const o of top){const v=dot(f,o.f);if(v>o.s)o.s=v}
+    }
+    sc=top.sort((a,b)=>b.s-a.s);
+    if(sc[0].s<.55)return;
+    cells.push({row:ri,col:ci,box:b,id:sc[0].id,score:sc[0].s,alt:sc.slice(1,4).map(o=>({id:o.id,s:o.s})),n:null});
+  }));
+  if(!opt.noOcr)for(const c of cells){const r=readNumber(cv,c.box);c.n=isNaN(r.n)?null:r.n;c.ocr=r.conf}
+  return {url,width:cv.width,height:cv.height,scale:sc,rows:rows.map(r=>r.length),cells};
+}
+window.SHOT={recognize,detect,gridFromRect,refs,glyphs,readNumber};
+})();
