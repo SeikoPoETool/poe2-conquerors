@@ -92,7 +92,7 @@ function simulate(sideA,sideB,opt){
   opt=opt||{};
   const A=prepare(sideA,sideB),B=prepare(sideB,sideA);
   const totA=A.reduce((s,x)=>s+(x?x.pow:0),0),totB=B.reduce((s,x)=>s+(x?x.pow:0),0);
-  if(!totA||!totB)return {score:totA?1:totB?-1:0,aFrac:totA?1:0,bFrac:totB?1:0,t:0,A,B,win:totA?'A':totB?'B':'-'};
+  if(!totA||!totB)return {score:totA?1:totB?-1:0,obj:(totA-totB)/Math.max(totB,1),aFrac:totA?1:0,bFrac:totB?1:0,aRem:totA,bRem:totB,totA,totB,t:0,A,B,win:totA?'A':totB?'B':'-'};
   let t=0;
   const sides=[[A,B],[B,A]];
   const dmgLog=opt.log?new Map():null;
@@ -130,9 +130,10 @@ function simulate(sideA,sideB,opt){
     if(!aA||!aB)break;
   }
   const rem=S=>S.reduce((s,x)=>s+(x?x.pow*Math.max(0,x.hp)/x.max:0),0);
-  const aFrac=rem(A)/totA,bFrac=rem(B)/totB;
+  const aRem=rem(A),bRem=rem(B),aFrac=aRem/totA,bFrac=bRem/totB;
   const aA=A.some(alive),aB=B.some(alive);
-  return {score:aFrac-bFrac,aFrac,bFrac,t,A,B,win:aA&&!aB?'A':aB&&!aA?'B':(aFrac>=bFrac?'A~':'B~'),log:dmgLog};
+  // obj: absolute surviving Power difference in units of enemy Power (used by the optimiser)
+  return {score:aFrac-bFrac,obj:(aRem-bRem)/totB,aFrac,bFrac,aRem,bRem,totA,totB,t,A,B,win:aA&&!aB?'A':aB&&!aA?'B':(aFrac>=bFrac?'A~':'B~'),log:dmgLog};
 }
 
 // one placement against one placement, same lane, equal Power
@@ -156,38 +157,62 @@ function support(myId,enId,enRow,pow){
   const res=simulate(M,E,{log:true});res.myRow=1;return res;
 }
 
-// local-search optimiser. cands: [{id,pow}] ; cells: usable indices ; base: board with fixed things (treb)
-function optimise(cands,cells,enemy,opt){
-  opt=opt||{};
-  const allowEmpty=!!opt.allowEmpty, unique=opt.unique!==false;
-  const evalB=b=>simulate(b,enemy).score;
-  const base=opt.base||Array(8).fill(null);
-  let board=base.slice();
-  const used=b=>new Set(cells.map(i=>b[i]&&b[i].id).filter(Boolean));
-  // greedy: front row first (the order cells are given in)
-  for(const i of cells){
-    let bs=-9,bc=null;const u=used(board);
-    for(const c of cands){if(unique&&u.has(c.id))continue;board[i]=c;const s=evalB(board);if(s>bs){bs=s;bc=c}}
-    board[i]=bc;
-    if(allowEmpty&&bc){board[i]=null;const s0=evalB(board);board[i]=s0>bs?null:bc}
-  }
-  let cur=evalB(board),improved=true,pass=0;
+// local-search optimiser over cell assignments.
+// opts: list of ids; cells: usable indices; build(assign)->side for simulate; valid(assign)->bool; base: fixed cells (treb)
+function optimiseAssign(opts,cells,enemy,build,valid,init){
+  const ev=a=>simulate(build(a),enemy).obj;
+  let cur=init.slice(),best=valid(cur)?ev(cur):-1e9,improved=true,pass=0;
   while(improved&&pass<8){
     improved=false;pass++;
     for(const i of cells){
-      const opts=allowEmpty?[...cands,null]:cands;
-      for(const c of opts){
-        const nb=board.slice();
-        if(c&&unique){const j=cells.find(k=>k!==i&&nb[k]&&nb[k].id===c.id);if(j!==undefined)nb[j]=nb[i]}
-        nb[i]=c;
-        const s=evalB(nb);
-        if(s>cur+1e-6){cur=s;board=nb;improved=true}
+      for(const id of opts){
+        if(cur[i]===id)continue;
+        const nb=cur.slice();nb[i]=id;
+        if(!valid(nb)){ // try as a swap with the cell holding id
+          const j=cells.find(k=>k!==i&&cur[k]===id);if(j===undefined)continue;
+          nb[j]=cur[i];if(!valid(nb))continue;
+        }
+        const v=ev(nb);if(v>best+1e-6){best=v;cur=nb;improved=true}
       }
-      for(const j of cells){if(j<=i)continue;const nb=board.slice();[nb[i],nb[j]]=[nb[j],nb[i]];const s=evalB(nb);if(s>cur+1e-6){cur=s;board=nb;improved=true}}
+      for(const j of cells){if(j<=i||cur[i]===cur[j])continue;const nb=cur.slice();[nb[i],nb[j]]=[nb[j],nb[i]];const v=ev(nb);if(v>best+1e-6){best=v;cur=nb;improved=true}}
     }
   }
-  return {board,score:cur,res:simulate(board,enemy,{log:true})};
+  return cur;
+}
+function greedy(opts,cells,enemy,build,base,uniq){
+  const a=base.slice();
+  for(const i of cells){
+    let bv=-1e9,bid=null;
+    for(const id of opts){if(uniq&&cells.some(k=>a[k]===id))continue;a[i]=id;const v=simulate(build(a),enemy).obj;if(v>bv){bv=v;bid=id}}
+    a[i]=bid;
+  }
+  return a;
+}
+// board mode: any available troop, equal Power per cell, every cell filled
+function optimise(ids,cells,enemy,pow,unique,base){
+  const build=a=>a.map(x=>x==='treb'?'treb':x?{id:x,pow}:null);
+  const valid=a=>cells.every(i=>a[i])&&(!unique||new Set(cells.map(i=>a[i])).size===cells.length);
+  const init=greedy(ids,cells,enemy,build,base,unique);
+  const a=optimiseAssign(ids,cells,enemy,build,valid,init);
+  return {assign:a,res:simulate(build(a),enemy,{log:true})};
+}
+// pool mode: use the whole reserve. >= cells types: best distinct types in every cell;
+// fewer types: every type placed, extra cells split the big stacks (count shared between its cells)
+function optimisePool(pool,cells,enemy,base){
+  const ids=Object.keys(pool).filter(id=>pool[id]>0&&UNIT[id]);
+  const fewer=ids.length<cells.length;
+  const build=a=>{const occ={};for(const i of cells)if(a[i])occ[a[i]]=(occ[a[i]]||0)+1;
+    return a.map((x,i)=>x==='treb'?'treb':x?{id:x,pow:pool[x]*UNIT[x].power/occ[x]}:null)};
+  const valid=a=>{if(!cells.every(i=>a[i]))return false;const set=new Set(cells.map(i=>a[i]));return fewer?set.size===ids.length:set.size===cells.length};
+  let init;
+  if(fewer){ // each type once (greedy), then duplicate the biggest stacks
+    const order=ids.slice().sort((x,y)=>pool[y]*UNIT[y].power-pool[x]*UNIT[x].power);
+    init=greedy(ids,cells.slice(0,ids.length),enemy,build,base,true);
+    let k=0;for(const i of cells.slice(ids.length)){init[i]=order[k%order.length];k++}
+  } else init=greedy(ids,cells,enemy,build,base,true);
+  const a=optimiseAssign(ids,cells,enemy,build,valid,init);
+  return {assign:a,build,res:simulate(build(a),enemy,{log:true})};
 }
 
-window.SIM={simulate,duel,support,optimise,mult,prepare,ADJ,ALG,rc};
+window.SIM={simulate,duel,support,optimise,optimisePool,mult,prepare,ADJ,ALG,rc};
 })();

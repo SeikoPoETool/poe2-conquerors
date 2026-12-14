@@ -10,27 +10,27 @@ myFaction:'Моя крепость:',allFac:'Все',showAll:'показыват
 availNote:'Доступны: все войска с ценой Atlas (их можно найти в мире за золото) и улучшения вашей фракции из крепости.',
 tabOne:'Контра на войско',tabBoard:'Доска врага → найм',tabPool:'Мои войска → расстановка',tabRef:'Справочник',tabHow:'Как считается',
 footer:'Данные: <a href="https://poe2db.tw/us/Conquerors_of_Wraeclast_league">poe2db</a> (статы, русские названия, портреты) и <a href="https://metabot.gg/en/path-of-exile-2/1-0/conquerors-of-wraeclast">metabot.gg</a> (свойства и уязвимости из файлов клиента 1.0). Фанатский сайт, не связан с Grinding Gear Games.',
-oneH:'Контра на одно вражеское войско',oneLead:'Выберите войско врага. Кандидаты сравниваются при <b>равном Power</b> (как в игре: в клетках примерно поровну силы).',
+oneH:'Контра на одно вражеское войско',oneLead:'Кого ставить против одного вражеского войска. Сравнение при равном Power.',
 pickEnemy:'Выбрать вражеское войско',enemyRow:'Враг стоит:',auto:'авто',front:'передний ряд',back:'задний ряд',
 worst:'Худший выбор в передний ряд',worstN:'Эти войска в колонке напротив него теряют больше всего.',
-bestFront:'Передний ряд: кто встанет напротив',bestFrontN:'Войско ближнего боя в той же колонке, что и враг, при равном Power. Полоса — разница выживших долей Power.',
-bestBack:'Задний ряд: кто лучше поддержит',bestBackN:'Войско стоит за условным передним строем (средние статы ближнего боя). Сравниваем, сколько Power теряет враг: урон по нему, баффы строю, оцепенение.',
+bestFront:'Передний ряд: кто встанет напротив',bestFrontN:'Один на один в колонке. Полоса — насколько больше Power выживает у вас.',
+bestBack:'Задний ряд: кто лучше поддержит',bestBackN:'Стоит за средним передним строем. Полоса — сколько Power теряет враг.',
 showMore:'Показать всех',showLess:'Свернуть',
 wins:'Побеждает',loses:'Проигрывает',draw:'Ничья',byPts:'по очкам',left:'у вас остаётся',enLeft:'у врага остаётся',
 rowBest:'лучше в',rowF:'переднем ряду',rowB:'заднем ряду',outDmg:'Ваш урон',inDmg:'Урон по вам',
-boardH:'Доска врага → кого вербовать',boardLead:'Соберите доску врага: клик по клетке — войско, число — количество. «Подобрать армию» заполнит вашу доску лучшими войсками. Вашу доску тоже можно править: менять войска и количество. Прогноз пересчитывается сразу.',
+boardH:'Доска врага → кого вербовать',boardLead:'Клик по клетке — войско, число под ним — количество. Свою доску можно подобрать кнопкой или собрать руками.',
 enemyBoard:'Армия врага',myBoard:'Ваша армия',frontLine:'ЛИНИЯ ФРОНТА',backRow:'задний ряд',frontRow:'передний ряд',col:'колонка',
 enCell:'Power в клетке врага (по умолчанию)',myPow:'Ваш Power для подбора',siege:'Осада замка (требушет в 3-й клетке заднего ряда)',unique:'Один тип войск — одна клетка',
 clearEn:'Очистить врага',clearMy:'Очистить мою доску',optimise:'Подобрать армию',arrange:'Расставить',running:'Считаю…',
 emptyEnemy:'Поставьте хотя бы одно вражеское войско.',
 recruit:'Ваши войска в бою',perCell:'Контры на каждую клетку врага',perCellN:'Лучшие доступные войска против каждой клетки один на один при равном Power.',hits:'бьёт',takes:'получает от',
 result:'Прогноз боя',treb:'Требушет',add:'+ войско',total:'Всего',
-poolH:'Мои войска → расстановка',poolLead:'Добавьте войска, которые у вас есть, и их количество (как в резерве перед боем). Сайт выберет до 8 (при осаде 7) типов и расставит их против доски врага. Доска врага общая с вкладкой «Доска врага».',
+poolH:'Мои войска → расстановка',poolLead:'Ваш резерв: добавьте войска и их количество. Лучшие 8 (при осаде 7) встанут против доски врага — она общая с соседней вкладкой.',
 count:'кол-во',poolTotal:'Всего Power',buy:'Что докупить',buyLead:'Какое одно новое войско (с Power как у средней вашей клетки) сильнее всего улучшит бой:',notUsed:'Не вошли в расстановку',
 poolEmpty:'Добавьте хотя бы одно своё войско.',addTroop:'Добавить войско',poolSearch:'Найти войско и добавить…',noPool:'Пока пусто: найдите войско в поиске выше.',
 search:'Поиск по названию (RU/EN)…',onlyMine:'только доступные мне',reset:'Сбросить',any:'все',found:'найдено',
 presets:'Пресеты',presetNone:'— пресет —',pSave:'Сохранить',pSaveAs:'Сохранить как…',pRename:'Переименовать',pDel:'Удалить',pName:'Название пресета:',pDelQ:'Удалить пресет',
-th:{name:'Войско',fac:'Фракция',kind:'Атака',power:'Power',life:'Жизнь',dmg:'Урон',lpp:'Жизнь /P',dpp:'Урон /P',gold:'Золото',wr:'Слабость / защита',props:'Свойства'},
+th:{name:'Войско',fac:'Фракция',kind:'Атака',power:'Power',life:'Жизнь',dmg:'Урон',lpp:'Жизнь /P',dpp:'Урон /P',gold:'Золото',wr:'Слабость',props:'Свойства'},
 fl:{fac:'Фракция',kind:'Атака',tag:'Тип',elem:'Стихия атаки',weak:'Уязвим к',prop:'Свойство'},
 fac:{ezo:'Эзомиты',mar:'Маракеты',kar:'Каруи',neu:'Нейтральные',two:'Сумеречный Орден',san:'Sanguar'},
 tags:{human:'Человек',beast:'Зверь',undead:'Нежить',garg:'Исполин',light:'Легковесный'},
@@ -67,7 +67,7 @@ count:'count',poolTotal:'Total Power',buy:'What to add',buyLead:'Which single ne
 poolEmpty:'Add at least one of your troops.',addTroop:'Add troop',poolSearch:'Find a troop to add…',noPool:'Empty: find a troop in the search above.',
 search:'Search by name…',onlyMine:'only available to me',reset:'Reset',any:'any',found:'found',
 presets:'Presets',presetNone:'— preset —',pSave:'Save',pSaveAs:'Save as…',pRename:'Rename',pDel:'Delete',pName:'Preset name:',pDelQ:'Delete preset',
-th:{name:'Troop',fac:'Faction',kind:'Attack',power:'Power',life:'Life',dmg:'Dmg',lpp:'Life /P',dpp:'Dmg /P',gold:'Gold',wr:'Weak / resist',props:'Properties'},
+th:{name:'Troop',fac:'Faction',kind:'Attack',power:'Power',life:'Life',dmg:'Dmg',lpp:'Life /P',dpp:'Dmg /P',gold:'Gold',wr:'Weakness',props:'Properties'},
 fl:{fac:'Faction',kind:'Attack',tag:'Type',elem:'Attack element',weak:'Weak to',prop:'Property'},
 fac:{ezo:'Ezomyte',mar:'Maraketh',kar:'Karui',neu:'Unaligned',two:'Twilight Order',san:'Sanguar'},
 tags:{human:'Human',beast:'Beast',undead:'Undead',garg:'Gargantuan',light:'Lightweight'},
@@ -126,7 +126,8 @@ const fmt=(n,d=0)=>Number(n).toLocaleString(ru()?'ru-RU':'en-US',{maximumFractio
 const pct=x=>fmt(x*100)+'%';
 const nm=u=>ru()?u.ru:u.en;
 const sub=u=>ru()?u.en:'';
-const img=(u,cls)=>`<img class="uimg${cls?' '+cls:''}" src="img/${u.img}.webp" alt="" loading="lazy" data-u="${u.id}">`;
+const img=(u,cls)=>`<span class="por${cls?' '+cls:''}" data-u="${u.id}"><img src="img/${u.img}.webp" alt="" loading="lazy"></span>`;
+const RAR={ezo:'rare',mar:'unique',kar:'gem',neu:'magic',san:'unique',two:'white'};
 const facChip=u=>`<span class="fac ${u.fac}">${t('fac')[u.fac]}</span>`;
 const elemSpan=e=>`<span class="el-${e}">${t('elem')[e]}</span>`;
 const kindTxt=u=>t('kind')[u.kind]+' · '+u.elem.map(elemSpan).join(' + ');
@@ -153,23 +154,25 @@ const boardPow=b=>b.reduce((s,x)=>s+(x&&x!=='treb'?x.n*UNIT[x.id].power:0),0);
 // ================= hover card =================
 const tip=document.createElement('div');tip.className='tipcard';tip.hidden=true;document.body.appendChild(tip);
 function cardHTML(u){
-  const tt=t('tip');
-  const tags=u.tags.map(x=>`<span class="tag">${t('tags')[x]}</span>`).join('');
-  const w=u.vuln.map(e=>elemSpan(e)+(u.assumed.includes('vuln:'+e)?'*':'')).join(', ')||'—';
-  const r=u.res.map(elemSpan).join(', ')||'—';
-  const pr=u.props.map(p=>{const d=PROPS[S.lang][p];if(!d)return '';return `<li><b>${esc(d[0]+(p==='eff'?t('tags')[u.eff]:''))}</b>${u.assumed.includes('props:'+p)?' *':''} — ${esc(d[1])}</li>`}).join('');
-  return `<div class="th">${img(u,'big')}<div>${uName(u)}<div>${facChip(u)} <span class="note">${kindTxt(u)}</span></div><div>${tags}</div></div></div>
-  <dl><dt>Power</dt><dd>${u.power}</dd><dt>${tt.life}</dt><dd>${fmt(u.life)}</dd><dt>${tt.dmg}</dt><dd>${u.dmg}${u.props.includes('twice')?' ('+tt.x2+')':''}</dd>
-  <dt>${tt.lpp}</dt><dd>${fmt(u.life/u.power)}</dd><dt>${tt.dpp}</dt><dd>${fmt(dmgEff(u)/u.power,1)}</dd>
-  <dt>${tt.weak}</dt><dd>${w}</dd><dt>${tt.res}</dt><dd>${r}</dd></dl>
-  ${pr?`<ul>${pr}</ul>`:''}<div class="note"><b>${tt.src}:</b> ${srcTxt(u)}</div>${u.assumed.length?`<div class="note">${t('assumed')}</div>`:''}`;
+  const tt=t('tip'),L=[];
+  const line=(k,v)=>`<div>${k}: <b>${v}</b></div>`;
+  const sec=a=>a.filter(Boolean).length?`<div class="tt-s">${a.join('')}</div>`:'';
+  const tags=u.tags.map(x=>t('tags')[x]).join(', ');
+  const mods=u.props.map(p=>{const d=PROPS[S.lang][p];if(!d)return '';return `<div class="mod">${esc(d[0]+(p==='eff'?t('tags')[u.eff]:''))}${u.assumed.includes('props:'+p)?'*':''}<small>${esc(d[1])}</small></div>`});
+  const wr=[...u.vuln.map(e=>`<div class="wk">${tt.weak}: ${elemSpan(e)}${u.assumed.includes('vuln:'+e)?'*':''}</div>`),...u.res.map(e=>`<div class="rs">${tt.res}: ${elemSpan(e)}</div>`)];
+  return `<div class="tt-h"><span>${esc(nm(u))}</span>${sub(u)?`<span class="tt-sub">${esc(sub(u))}</span>`:''}</div>
+  <div class="tt-b">${img(u,'big')}
+  ${sec([line(ru()?'Фракция':'Faction',t('fac')[u.fac]),tags?line(ru()?'Тип':'Type',tags):'',line(ru()?'Атака':'Attack',kindTxt(u))])}
+  ${sec([line('Power',u.power),line(tt.life,fmt(u.life)),line(tt.dmg,u.dmg+(u.props.includes('twice')?' ('+tt.x2+')':'')),line(tt.lpp,fmt(u.life/u.power)),line(tt.dpp,fmt(dmgEff(u)/u.power,1))])}
+  ${sec(wr)}${sec(mods)}
+  <div class="tt-s src">${srcTxt(u)}${u.assumed.length?`<br>${t('assumed')}`:''}</div></div>`;
 }
 let tipFor=null;
 document.addEventListener('mouseover',e=>{
   const el=e.target.closest('[data-u]');
   if(!el||el.closest('.tipcard')){if(!e.target.closest('.tipcard')){tip.hidden=true;tipFor=null}return}
   const u=UNIT[el.dataset.u];if(!u||u.id==='_wall'){tip.hidden=true;return}
-  if(tipFor!==u.id){tip.innerHTML=cardHTML(u);tipFor=u.id}
+  if(tipFor!==u.id){tip.innerHTML=cardHTML(u);tip.className='tipcard r-'+RAR[u.fac];tipFor=u.id}
   tip.hidden=false;
 });
 document.addEventListener('mousemove',e=>{
@@ -308,7 +311,17 @@ function bindBoards(root,getMy,setMy,rerender){
   }));
 }
 function summaryHTML(r){
-  return `<div class="summary"><span class="big">${verdict(r)}</span><span class="note">${t('result')} · ${ru()?'у вас':'you'} ${pct(r.aFrac)} · ${ru()?'у врага':'enemy'} ${pct(r.bFrac)}</span></div>`;
+  const lost=r.totA-r.aRem,enLost=r.totB-r.bRem,lose=r.win[0]!=='A'&&Math.abs(r.score)>=0.02;
+  let warn='';
+  if(lose)warn=ru()?`⚠ По прогнозу бой проигран: у врага останется ${fmt(r.bRem)} Power. Не хватает силы — смените расстановку или добавьте войска.`:`⚠ Forecast: defeat, the enemy keeps ${fmt(r.bRem)} Power. Not enough strength — change the placement or add troops.`;
+  else if(r.totA>0&&lost/r.totA>0.5)warn=ru()?`⚠ Тяжёлая победа: вы потеряете больше половины армии.`:`⚠ Costly win: you lose more than half of the army.`;
+  else if(r.totB>r.totA*1.15)warn=ru()?`Враг сильнее по Power (${fmt(r.totB)} против ${fmt(r.totA)}).`:`Enemy has more Power (${fmt(r.totB)} vs ${fmt(r.totA)}).`;
+  const pts=r.win.endsWith('~'),draw=Math.abs(r.score)<0.02;
+  const head=draw?t('draw'):lose?(ru()?'Поражение':'Defeat'):(ru()?'Победа':'Victory');
+  return `<div class="summary"><div class="big ${lose?'lose':''}">${head}${pts&&!draw?` <small>(${t('byPts')})</small>`:''}</div>
+  <div class="loss">${ru()?'У вас остаётся':'You keep'} <b class="w">${fmt(r.aRem)}</b> Power (${pct(r.aFrac)}) · ${ru()?'у врага':'enemy'} <b class="l">${fmt(r.bRem)}</b> (${pct(r.bFrac)})</div>
+  <div class="loss">${ru()?'Ваши потери':'Your losses'}: <b class="l">${fmt(lost)}</b> Power · ${ru()?'враг теряет':'enemy loses'}: <b class="w">${fmt(enLost)}</b></div>
+  ${warn?`<div class="warn${lose?' bad':''}">${warn}</div>`:''}</div>`;
 }
 function explainHTML(res){
   const A=res.A,B=res.B,log=res.log;let h='<div class="res">';
@@ -392,8 +405,8 @@ function renderBoard(){
     $('#st').innerHTML=`<span class="spin"></span> ${t('running')}`;
     setTimeout(()=>{
       const cells=usableCells(),pw=S.myPow/cells.length;
-      const r=SIM.optimise(available().map(u=>({id:u.id,pow:pw})),cells,toSim(S.enemy),{unique:S.unique,base:withTreb(Array(8).fill(null))});
-      S.myB=r.board.map(x=>x&&x!=='treb'?{id:x.id,n:unitN(x.id,x.pow)}:null);save();renderBoard();
+      const r=SIM.optimise(available().map(u=>u.id),cells,toSim(S.enemy),pw,S.unique,withTreb(Array(8).fill(null)));
+      S.myB=r.assign.map(x=>x&&x!=='treb'?{id:x,n:unitN(x,pw)}:null);save();renderBoard();
     },30);
   };
   // per enemy cell counters (deferred so the board shows first)
@@ -447,12 +460,15 @@ function renderPool(){
     $('#st2').innerHTML=`<span class="spin"></span> ${t('running')}`;
     setTimeout(()=>{
       const cells=usableCells(),en=toSim(S.enemy);
-      const r=SIM.optimise(mine,cells,en,{unique:true,allowEmpty:true,base:withTreb(Array(8).fill(null))});
-      S.poolB=r.board.map(x=>x&&x!=='treb'?{id:x.id,n:S.pool[x.id]}:null);
-      const avg=mine.reduce((s,x)=>s+x.pow,0)/Math.min(mine.length,cells.length),have=new Set(mine.map(x=>x.id)),sug=[];
-      for(const u of available()){if(have.has(u.id))continue;let best=-9,bi=-1;
-        for(const i of cells){const b=r.board.slice();b[i]={id:u.id,pow:avg};const s=SIM.simulate(b,en).score;if(s>best){best=s;bi=i}}
-        if(best>r.score+0.005)sug.push({id:u.id,d:best-r.score,i:bi});}
+      const r=SIM.optimisePool(S.pool,cells,en,withTreb(Array(8).fill(null)));
+      // split each type's count between the cells it occupies
+      const occ={},seen={};cells.forEach(i=>{const x=r.assign[i];if(x)occ[x]=(occ[x]||0)+1});
+      S.poolB=r.assign.map((x,i)=>{if(!x||x==='treb')return null;seen[x]=(seen[x]||0)+1;const tot=S.pool[x],k=occ[x],base=Math.floor(tot/k);return {id:x,n:Math.max(1,seen[x]===1?tot-base*(k-1):base)}});
+      const side=toSim(withTreb(S.poolB)),base=SIM.simulate(side,en).obj;
+      const avg=mine.reduce((s,x)=>s+x.pow,0)/cells.length,have=new Set(mine.map(x=>x.id)),sug=[];
+      for(const u of available()){if(have.has(u.id))continue;let best=-1e9,bi=-1;
+        for(const i of cells){const b=side.slice();b[i]={id:u.id,pow:avg};const v=SIM.simulate(b,en).obj;if(v>best){best=v;bi=i}}
+        if(best>base+0.005)sug.push({id:u.id,d:best-base,i:bi});}
       S.buy=sug.sort((a,b)=>b.d-a.d).slice(0,5);save();renderPool();
     },30);
   };
@@ -473,23 +489,33 @@ function renderRef(){
   const q=F.q.trim().toLowerCase();
   let list=UNITS.filter(u=>(!F.mine||isAvail(u))&&(!q||u.en.toLowerCase().includes(q)||u.ru.toLowerCase().includes(q))&&(!F.fac||u.fac===F.fac)&&(!F.kind||u.kind===F.kind)
     &&(!F.tag||u.tags.includes(F.tag))&&(!F.elem||u.elem.includes(F.elem))&&(!F.weak||u.vuln.includes(F.weak))&&(!F.prop||u.props.includes(F.prop)));
-  const key={name:u=>nm(u),fac:u=>SORTF.indexOf(u.fac),kind:u=>u.kind,power:u=>u.power,life:u=>u.life,dmg:dmgEff,lpp:u=>u.life/u.power,dpp:u=>dmgEff(u)/u.power,gold:u=>u.gold}[S.refSort]||(u=>u.power);
-  list.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*S.refDir});
+  const KEYS={name:u=>nm(u),fac:u=>SORTF.indexOf(u.fac),power:u=>u.power,life:u=>u.life,dmg:dmgEff,lpp:u=>u.life/u.power,dpp:u=>dmgEff(u)/u.power,gold:u=>u.gold};
+  const key=KEYS[S.refSort]||KEYS.power;
+  list.sort((a,b)=>{const x=key(a),y=key(b);return (x>y?1:x<y?-1:0)*S.refDir||a.power-b.power});
   const sel=(k,opts)=>`<label class="fl"><span>${fl[k]}</span><select data-f="${k}"><option value="">${t('any')}</option>${opts.map(([v,l])=>`<option value="${v}" ${F[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
   const propKeys=[...new Set(UNITS.flatMap(u=>u.props))];
+  const sortOpts=['power','life','dmg','lpp','dpp','gold','name','fac'];
+  const head=(k,cls)=>`<th data-k="${k}" class="${cls||''}${S.refSort===k?' on':''}">${th[k]}${S.refSort===k?`<i class="ar">${S.refDir>0?'▲':'▼'}</i>`:''}</th>`;
+  const mods=u=>u.props.map(p=>{const d=PROPS[S.lang][p];return `<span class="mod" title="${esc(d[1])}">${esc(d[0]+(p==='eff'?t('tags')[u.eff]:''))}${u.assumed.includes('props:'+p)?'*':''}</span>`}).join('');
   el.innerHTML=`<h2>${t('tabRef')}</h2>
   <div class="box filters"><input type="search" id="rfq" placeholder="${t('search')}" value="${esc(F.q)}">
    ${sel('fac',SORTF.map(f=>[f,t('fac')[f]]))}${sel('kind',['m','r','t'].map(k=>[k,t('kind')[k]]))}${sel('tag',Object.keys(t('tags')).map(k=>[k,t('tags')[k]]))}
    ${sel('elem',['phys','fire','cold','light','unholy'].map(k=>[k,t('elem')[k]]))}${sel('weak',['fire','cold','light'].map(k=>[k,t('elem')[k]]))}
    ${sel('prop',propKeys.map(p=>[p,PROPS[S.lang][p][0].replace(/: $/,'')]))}
+   <label class="fl"><span>${ru()?'Сортировка':'Sort'}</span><select id="rfs">${sortOpts.map(k=>`<option value="${k}" ${S.refSort===k?'selected':''}>${th[k]}</option>`).join('')}</select></label>
    <label class="ck"><input type="checkbox" id="rfm" ${F.mine?'checked':''}>${t('onlyMine')}</label><button class="btn ghost sm" id="rfr">${t('reset')}</button>
    <span class="note">${t('found')}: ${list.length}</span></div>
-  <div class="scroll"><table class="t ref"><thead><tr>${['name','fac','kind','power','life','dmg','lpp','dpp','gold','wr','props'].map(k=>`<th data-k="${k}" class="${['power','life','dmg','lpp','dpp','gold'].includes(k)?'n':''}">${th[k]}${S.refSort===k?(S.refDir>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>
-  ${list.map(u=>`<tr data-u="${u.id}"><td><div class="nmc">${img(u)}<div>${uName(u)}<div>${u.tags.map(x=>`<span class="tag sm">${t('tags')[x]}</span>`).join('')}</div></div></div></td><td>${facChip(u)}</td><td>${kindTxt(u)}</td>
-  <td class="n">${u.power}</td><td class="n">${fmt(u.life)}</td><td class="n">${u.dmg}${u.props.includes('twice')?'×2':''}</td><td class="n">${fmt(u.life/u.power)}</td><td class="n">${fmt(dmgEff(u)/u.power,1)}</td><td class="n">${u.gold?fmt(u.gold):'—'}</td>
-  <td>${u.vuln.map(e=>`<span class="tag sm dn">${t('elem')[e]}${u.assumed.includes('vuln:'+e)?'*':''}</span>`).join('')}${u.res.map(e=>`<span class="tag sm up">${t('elem')[e]}</span>`).join('')||(u.vuln.length?'':'—')}</td><td>${u.props.map(p=>propChip(p,u)).join('')||'—'}</td></tr>`).join('')}
-  </tbody></table></div><p class="note">${t('assumed')}</p>`;
-  el.querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>{const k=h.dataset.k;if(k==='wr'||k==='props')return;if(S.refSort===k)S.refDir*=-1;else{S.refSort=k;S.refDir=['name','fac','kind'].includes(k)?1:-1}save();renderRef()});
+  <table class="t ref"><colgroup><col class="c-name"><col class="c-kind"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num c-x"><col class="c-num c-x"><col class="c-num c-g"><col class="c-wr"><col class="c-props"></colgroup>
+  <thead><tr>${head('name')}<th>${th.kind}</th>${head('power','n')}${head('life','n')}${head('dmg','n')}${head('lpp','n c-x')}${head('dpp','n c-x')}${head('gold','n c-g')}<th>${th.wr}</th><th>${th.props}</th></tr></thead><tbody>
+  ${list.map(u=>`<tr data-u="${u.id}"><td class="nmc">${img(u)}<div>${uName(u)}<div class="meta"><span class="fac ${u.fac}">${t('fac')[u.fac]}</span>${u.tags.map(x=>' · '+t('tags')[x]).join('')}</div></div></td>
+  <td class="kind">${kindTxt(u)}</td>
+  <td class="n" data-l="Power">${u.power}</td><td class="n" data-l="${th.life}">${fmt(u.life)}</td><td class="n" data-l="${th.dmg}">${u.dmg}${u.props.includes('twice')?'×2':''}</td><td class="n c-x" data-l="${th.lpp}">${fmt(u.life/u.power)}</td><td class="n c-x" data-l="${th.dpp}">${fmt(dmgEff(u)/u.power,1)}</td><td class="n c-g" data-l="${th.gold}">${u.gold?fmt(u.gold):'—'}</td>
+  <td class="wr">${u.vuln.map(e=>`<div class="wk">${elemSpan(e)}${u.assumed.includes('vuln:'+e)?'*':''}</div>`).join('')}${u.res.map(e=>`<div class="rs">${ru()?'защ.':'res.'} ${elemSpan(e)}</div>`).join('')}${u.vuln.length||u.res.length?'':'<span class="note">—</span>'}</td>
+  <td class="mods">${mods(u)||'<span class="note">—</span>'}</td></tr>`).join('')}
+  </tbody></table><p class="note">${t('assumed')}</p>`;
+  const setSort=k=>{if(S.refSort===k)S.refDir*=-1;else{S.refSort=k;S.refDir=['name','fac'].includes(k)?1:-1}save();renderRef()};
+  el.querySelectorAll('th[data-k]').forEach(h=>h.onclick=()=>setSort(h.dataset.k));
+  $('#rfs').onchange=e=>{S.refSort=e.target.value;S.refDir=['name','fac'].includes(S.refSort)?1:-1;save();renderRef()};
   el.querySelectorAll('select[data-f]').forEach(s=>s.onchange=()=>{F[s.dataset.f]=s.value;save();renderRef()});
   const qi=$('#rfq');qi.oninput=()=>{F.q=qi.value;save();const pos=qi.selectionStart;renderRef();const n=$('#rfq');n.focus();n.setSelectionRange(pos,pos)};
   $('#rfm').onchange=e=>{F.mine=e.target.checked;save();renderRef()};
