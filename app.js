@@ -44,7 +44,7 @@ shotBtn:'Со скриншота',shotEnemy:'Враг со скриншота',s
 shotHint:'Вставьте скриншот: Ctrl+V (в Windows снимок области — Win+Shift+S), перетащите файл сюда или нажмите, чтобы выбрать.',
 shotTip:'Подойдёт окно миссии (Enemy Power, 2 ряда по 4) или окно Reserve Troops. Лучше снимать только область с войсками.',
 shotWork:'Распознаю…',shotNone:'Не нашёл клетки с войсками. Снимите область поближе: только сетку с портретами.',
-shotFound:'Найдено клеток',shotLow:'проверьте',shotFix:'Клик по названию — выбрать другое войско. Числа можно исправить.',
+shotFound:'Найдено клеток',shotLow:'проверьте войско',shotLowN:'проверьте число',shotSum:'должно совпасть с Enemy Power в игре',shotFix:'Клик по названию — выбрать другое войско. Числа можно исправить.',
 shotToEnemy:'Заполнить доску врага',shotToPool:'Записать в мой резерв',shotReplace:'заменить текущий резерв',shotAgain:'Другой скриншот',
 shotPasteHint:'Ctrl+V — вставить скриншот',
 },en:{
@@ -88,7 +88,7 @@ shotBtn:'From screenshot',shotEnemy:'Enemy from screenshot',shotPool:'Reserve fr
 shotHint:'Paste a screenshot: Ctrl+V (Windows area capture — Win+Shift+S), drop a file here or click to choose one.',
 shotTip:'Works with the mission window (Enemy Power, 2 rows of 4) or the Reserve Troops window. Capture just the troop grid if you can.',
 shotWork:'Recognising…',shotNone:'No troop cells found. Capture a tighter area: just the grid with portraits.',
-shotFound:'Cells found',shotLow:'check',shotFix:'Click a name to pick another troop. Counts are editable.',
+shotFound:'Cells found',shotLow:'check troop',shotLowN:'check count',shotSum:'should equal Enemy Power in game',shotFix:'Click a name to pick another troop. Counts are editable.',
 shotToEnemy:'Fill the enemy board',shotToPool:'Save as my reserve',shotReplace:'replace the current reserve',shotAgain:'Another screenshot',
 shotPasteHint:'Ctrl+V — paste a screenshot',
 }};
@@ -291,16 +291,16 @@ function renderShot(){
   if(!cs.length){B.innerHTML=`<p class="note">${t('shotNone')}</p><p><button class="btn ghost" id="shotAgain">${t('shotAgain')}</button></p>`;$('#shotAgain').onclick=()=>{SH.res=null;renderShot()};return}
   const tot=cs.reduce((s,c)=>s+(c.n||0)*UNIT[c.id].power,0);
   const boxes=cs.map((c,i)=>`<i class="${c.score<.8?'low':''}" style="left:${c.box.x/r.width*100}%;top:${c.box.y/r.height*100}%;width:${c.box.w/r.width*100}%;height:${c.box.h/r.height*100}%"><span>${i+1}</span></i>`).join('');
-  const list=cs.map((c,i)=>{const u=UNIT[c.id];return `<div class="srow"><span class="note">${i+1}</span>${img(u)}<div><div class="uname" data-pick="${i}" data-u="${u.id}">${esc(nm(u))}${sub(u)?`<small>${esc(sub(u))}</small>`:''}</div>${c.score<.8?`<span class="lowc">${t('shotLow')}</span>`:''}</div><input class="num" type="number" min="0" data-cnt="${i}" value="${c.n??''}"></div>`}).join('');
+  const list=cs.map((c,i)=>{const u=UNIT[c.id];return `<div class="srow"><span class="note">${i+1}</span>${img(u)}<div><div class="uname" data-pick="${i}" data-u="${u.id}">${esc(nm(u))}${sub(u)?`<small>${esc(sub(u))}</small>`:''}</div>${c.score<.8?`<span class="lowc">${t('shotLow')}</span>`:''}${c.n==null||c.ocr<.88?`<span class="lowc">${t('shotLowN')}</span>`:''}</div><input class="num${c.n==null||c.ocr<.88?' lown':''}" type="number" min="0" data-cnt="${i}" value="${c.n??''}"></div>`}).join('');
   const canEnemy=cs.length<=8;
   B.innerHTML=`<div class="shotgrid"><div class="shotimg"><img src="${r.url}" alt="">${boxes}</div>
-   <div><div class="note">${t('shotFound')}: ${cs.length} · ${fmt(tot)} Power. ${t('shotFix')}</div>${list}
+   <div><div class="note">${t('shotFound')}: ${cs.length} · <b style="color:var(--ink2)">${fmt(tot)} Power</b>${cs.length<=8?' — '+t('shotSum'):''}. ${t('shotFix')}</div>${list}
    <div class="shotact">${canEnemy?`<button class="btn${SH.mode==='enemy'?'':' ghost'}" id="toEnemy">${t('shotToEnemy')}</button>`:''}
    <button class="btn${SH.mode==='pool'?'':' ghost'}" id="toPool">${t('shotToPool')}</button>
    <label class="ck"><input type="checkbox" id="shotRepl" ${SH.replace?'checked':''}>${t('shotReplace')}</label>
    <button class="btn ghost sm" id="shotAgain">${t('shotAgain')}</button></div></div></div>`;
   B.querySelectorAll('[data-pick]').forEach(el=>el.onclick=()=>{const i=+el.dataset.pick;openPicker(UNITS,id=>{cs[i].id=id;cs[i].score=1;renderShot()})});
-  B.querySelectorAll('[data-cnt]').forEach(el=>el.onchange=()=>{const v=Math.max(0,Math.round(+el.value||0));cs[+el.dataset.cnt].n=v;renderShot()});
+  B.querySelectorAll('[data-cnt]').forEach(el=>el.onchange=()=>{const v=Math.max(0,Math.round(+el.value||0)),c=cs[+el.dataset.cnt];c.n=v;c.ocr=1;renderShot()});
   $('#shotRepl').onchange=e=>{SH.replace=e.target.checked};
   $('#shotAgain').onclick=()=>{SH.res=null;renderShot()};
   const te=$('#toEnemy');if(te)te.onclick=()=>{

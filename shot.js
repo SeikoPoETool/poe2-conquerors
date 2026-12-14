@@ -62,11 +62,14 @@ function detect(cv){
     if(!best||sc>best.sc)best={sc,x0:cv0[i].p,p,w:bw.w};
   }
   if(!best)return [];
-  const {x0,p,w}=best,xR=x0+3*p+w;
-  const Hh=lines(G,W,H,false,T,x0,xR),ch0=cands(Hh,w*.55);
+  const {p,w}=best;
+  // the found edges may belong to columns 2-5 or 0-3: try every phase that keeps 4 columns inside the picture
+  const xPh=[];for(let x=best.x0-3*p;x<=best.x0+3*p;x+=p)if(x>=-w*.2&&x+3*p+w<=W+w*.2)xPh.push(Math.round(x));
+  const xL=Math.max(0,Math.min(...xPh)),xR=Math.min(W,Math.max(...xPh)+3*p+w);
+  const Hh=lines(G,W,H,false,T,xL,xR),ch0=cands(Hh,w*.55);
   const h=Math.round(w*119/139),q0=p-w+h; // expected row pitch
   // candidate row grids: every horizontal line may be a row top; pitch from the next line ~1-1.35 cell heights
-  const filled=(x,y,hv)=>{let s=0,s2=0,c=0;for(let yy=Math.max(0,y)+4;yy<Math.min(H,y+hv)-4;yy+=2)for(let xx=x+4;xx<x+w-4;xx+=2){const v=G[yy*W+xx];s+=v;s2+=v*v;c++}if(c<20)return false;const m=s/c;return m>28&&Math.sqrt(s2/c-m*m)>12};
+  const filled=(x,y,hv)=>{let s=0,s2=0,c=0;for(let yy=Math.max(0,y)+4;yy<Math.min(H,y+hv)-4;yy+=2)for(let xx=x+4;xx<Math.min(W,x+w)-4;xx+=2){const v=G[yy*W+xx];s+=v;s2+=v*v;c++}if(c<20)return false;const m=s/c;return m>28&&Math.sqrt(s2/c-m*m)>12};
   const grids=[],seen=new Set();
   for(const c of ch0){
     const top=c.p,bot=near(ch0,top+h,Math.max(3,h*.08)),hh=bot?bot.p-top:h;
@@ -76,9 +79,11 @@ function detect(cv){
       // normalise the phase so equal grids are tried once
       let t0=top;while(t0-q>=-hh*.25)t0-=q;
       const key=Math.round(t0/3)+'_'+Math.round(q/3)+'_'+Math.round(hh/3);if(seen.has(key))continue;seen.add(key);
-      const rows=[];
-      for(let y=t0;y+hh*.75<=H;y+=q){const row=[];for(let k=0;k<4;k++){const x=Math.round(x0+k*p);if(filled(x,Math.round(y),hh))row.push({x,y:Math.round(y),w,h:Math.round(hh)})}rows.push(row)}
-      grids.push(rows);
+      for(const x0 of xPh){
+        const rows=[];
+        for(let y=t0;y+hh*.75<=H;y+=q){const row=[];for(let k=0;k<4;k++){const x=Math.round(x0+k*p);if(x>=-w*.2&&x+w<=W+w*.2&&filled(Math.max(0,x),Math.round(y),hh))row.push({x,y:Math.round(y),w,h:Math.round(hh)})}rows.push(row)}
+        grids.push(rows);
+      }
     }
   }
   return grids;
@@ -91,17 +96,29 @@ function gridFromRect(cv,R,nRows){
 }
 
 // ---- digits: white glyphs on the black plate, matched against digit templates ----
-const DW=10,DH=14;
+const DW=12,DH=14;
 let DT=null; // [{d, v(feature), ar}]
 function glyphs(cv,b){
   const sx=Math.round(b.x+b.w*.14),sy=Math.round(b.y+b.h*.56),sw=Math.round(b.w*.72),sh=Math.round(Math.min(b.h*.44,cv.height-b.y-b.h*.56));
   const d=cv.getContext('2d').getImageData(sx,sy,sw,sh).data,on=new Uint8Array(sw*sh),L=new Float32Array(sw*sh),grey=[];
   for(let i=0,k=0;i<sw*sh;i++,k+=4){const r=d[k],g=d[k+1],bb=d[k+2];L[i]=.299*r+.587*g+.114*bb;if(Math.max(r,g,bb)-Math.min(r,g,bb)<60)grey.push(L[i])}
   grey.sort((a,b)=>a-b);const P=grey.length?grey[Math.floor(grey.length*.985)]:255,th=Math.max(55,P*.62);
-  for(let i=0,k=0;i<sw*sh;i++,k+=4){const r=d[k],g=d[k+1],bb=d[k+2];on[i]=L[i]>th&&Math.max(r,g,bb)-Math.min(r,g,bb)<60?1:0}
-  return comps(on,sw,sh);
+  const weak=new Uint8Array(sw*sh);
+  for(let i=0,k=0;i<sw*sh;i++,k+=4){const r=d[k],g=d[k+1],bb=d[k+2],grey=Math.max(r,g,bb)-Math.min(r,g,bb)<60;on[i]=L[i]>th&&grey?1:0;weak[i]=L[i]>th*.7&&grey?1:0}
+  // the plate: its top frame is the longest light horizontal line; the plate is centred in the cell
+  let topY=-1,lx=0,rx=0,bestLen=0;
+  for(let y=0;y<sh*.6;y++){let x=0;while(x<sw){while(x<sw&&!weak[y*sw+x])x++;let a=x,gap=0,e=x;while(x<sw&&gap<=2){if(weak[y*sw+x]){gap=0;e=x}else gap++;x++}
+      if(e-a>bestLen){bestLen=e-a;topY=y;lx=a;rx=e}}}
+  if(topY>=0&&bestLen>sw*.3){
+    const cx=sw/2,hw=Math.min(cx-lx,rx-cx);
+    if(hw>sw*.12){const x0=Math.ceil(cx-hw)+2,x1=Math.floor(cx+hw)-2,y0=topY+2,y1=Math.floor(topY+hw*2*.47)-1; // plate ~0.47 as tall as wide
+      for(let y=0;y<sh;y++)for(let x=0;x<sw;x++)if(y<y0||y>y1||x<x0||x>x1)on[y*sw+x]=0;}
+  }
+  // intensity map for features: 0 = plate background, 1 = full glyph brightness
+  const I=new Float32Array(sw*sh),lo=th*.45;for(let i=0;i<sw*sh;i++)I[i]=Math.max(0,Math.min(1,(L[i]-lo)/(P-lo)));
+  return comps(on,sw,sh,I);
 }
-function comps(on,W,H){
+function comps(on,W,H,I){
   const lab=new Int32Array(W*H),cs=[];let id=0;
   for(let i=0;i<W*H;i++){if(!on[i]||lab[i])continue;id++;let x0=1e9,y0=1e9,x1=-1,y1=-1,n=0;const st=[i],px=[];lab[i]=id;
     while(st.length){const p=st.pop(),x=p%W,y=(p/W)|0;n++;px.push(p);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
@@ -124,10 +141,11 @@ function comps(on,W,H){
     if(far(A,gapL)&&gapL>=gapR)g.shift();else if(far(Z,gapR))g.pop();else break;
   }
   return g.map(c=>{const w=c.x1-c.x0+1,h=c.y1-c.y0+1,m=new Float32Array(DW*DH);
-    const set=new Set(c.px);
+    const set=new Set(c.px),sc=DH/h,off=(DW-w*sc)/2; // scale by height only, keep the glyph's width (a thin '1' stays thin)
     for(let y=0;y<DH;y++)for(let x=0;x<DW;x++){ // area sampling
-      let s=0,t=0;const ya=c.y0+y*h/DH,yb=c.y0+(y+1)*h/DH,xa=c.x0+x*w/DW,xb=c.x0+(x+1)*w/DW;
-      for(let yy=Math.floor(ya);yy<Math.ceil(yb);yy++)for(let xx=Math.floor(xa);xx<Math.ceil(xb);xx++){t++;if(set.has(yy*W+xx))s++}
+      const xa=c.x0+(x-off)/sc,xb=c.x0+(x+1-off)/sc;if(xb<=c.x0||xa>=c.x1+1){m[y*DW+x]=0;continue}
+      let s=0,t=0;const ya=c.y0+y/sc,yb=c.y0+(y+1)/sc;
+      for(let yy=Math.floor(ya);yy<Math.ceil(yb);yy++)for(let xx=Math.floor(Math.max(xa,c.x0));xx<Math.ceil(Math.min(xb,c.x1+1));xx++){t++;s+=I?I[yy*W+xx]:(set.has(yy*W+xx)?1:0)}
       m[y*DW+x]=t?s/t:0}
     return {v:norm(m),ar:w/h,gap:c.x0}});
 }
@@ -137,13 +155,16 @@ function fontTemplates(){
   for(const font of ['FontinR','Georgia','Times New Roman','Alegreya'])for(const wt of ['normal','bold'])for(let dg=0;dg<10;dg++){
     const c=document.createElement('canvas');c.width=60;c.height=70;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,60,70);
     g.fillStyle='#fff';g.font=`${wt} 48px "${font}"`;g.textBaseline='alphabetic';g.fillText(String(dg),8,56);
-    const d=g.getImageData(0,0,60,70).data,on=new Uint8Array(60*70);for(let i=0,k=0;i<on.length;i++,k+=4)on[i]=d[k]>128?1:0;
-    const gl=comps(on,60,70);if(gl.length===1)out.push({d:dg,v:gl[0].v,ar:gl[0].ar,w:.85});
+    const d=g.getImageData(0,0,60,70).data,on=new Uint8Array(60*70),I=new Float32Array(60*70);for(let i=0,k=0;i<on.length;i++,k+=4){on[i]=d[k]>128?1:0;I[i]=d[k]/255}
+    const gl=comps(on,60,70,I);if(gl.length===1)out.push({d:dg,v:gl[0].v,ar:gl[0].ar,w:.85});
   }
   return out;
 }
 function readNumber(cv,b){
-  if(!DT)DT=[...(window.SHOT_DIGITS||[]).map(t=>({d:t.d,v:norm(Float32Array.from(t.m.split('').map(ch=>parseInt(ch,16)/15))),ar:t.ar,w:1})),...fontTemplates()];
+  if(!DT){ // real samples from game screenshots; font-rendered digits only for digits without samples
+    DT=(window.SHOT_DIGITS||[]).map(t=>({d:t.d,v:norm(Float32Array.from(t.m.split('').map(ch=>parseInt(ch,16)/15))),ar:t.ar,w:1}));
+    const have=new Set(DT.map(t=>t.d));DT.push(...fontTemplates().filter(t=>!have.has(t.d)));
+  }
   const gs=glyphs(cv,b);if(!gs.length)return {n:null,conf:0};
   let txt='',conf=1;
   for(const g of gs){let best=null;for(const t of DT){const s=(dot(g.v,t.v)-Math.abs(g.ar-t.ar)*.6)*t.w;if(!best||s>best.s)best={d:t.d,s}}txt+=best.d;conf=Math.min(conf,best.s)}
@@ -182,5 +203,5 @@ async function recognize(file,progress,opt){
   if(!opt.noOcr)for(const c of cells){const r=readNumber(cv,c.box);c.n=isNaN(r.n)?null:r.n;c.ocr=r.conf}
   return {url,width:cv.width,height:cv.height,scale:sc,rows:used.map(r=>cells.filter(c=>c.row===used.indexOf(r)).length),cells};
 }
-window.SHOT={recognize,detect,gridFromRect,refs,glyphs,readNumber};
+window.SHOT={_reset:()=>{DT=null},recognize,detect,gridFromRect,refs,glyphs,readNumber};
 })();
