@@ -318,7 +318,7 @@ function summaryHTML(r){
   else if(r.totB>r.totA*1.15)warn=ru()?`Враг сильнее по Power (${fmt(r.totB)} против ${fmt(r.totA)}).`:`Enemy has more Power (${fmt(r.totB)} vs ${fmt(r.totA)}).`;
   const pts=r.win.endsWith('~'),draw=Math.abs(r.score)<0.02;
   const head=draw?t('draw'):lose?(ru()?'Поражение':'Defeat'):(ru()?'Победа':'Victory');
-  return `<div class="summary"><div class="big ${lose?'lose':''}">${head}${pts&&!draw?` <small>(${t('byPts')})</small>`:''}</div>
+  return `<div class="summary${lose?' bad':''}"><div class="big ${lose?'lose':''}">${head}${pts&&!draw?` <small>(${t('byPts')})</small>`:''}</div>
   <div class="loss">${ru()?'У вас остаётся':'You keep'} <b class="w">${fmt(r.aRem)}</b> Power (${pct(r.aFrac)}) · ${ru()?'у врага':'enemy'} <b class="l">${fmt(r.bRem)}</b> (${pct(r.bFrac)})</div>
   <div class="loss">${ru()?'Ваши потери':'Your losses'}: <b class="l">${fmt(lost)}</b> Power · ${ru()?'враг теряет':'enemy loses'}: <b class="w">${fmt(enLost)}</b></div>
   ${warn?`<div class="warn${lose?' bad':''}">${warn}</div>`:''}</div>`;
