@@ -65,26 +65,23 @@ function detect(cv){
   const {x0,p,w}=best,xR=x0+3*p+w;
   const Hh=lines(G,W,H,false,T,x0,xR),ch0=cands(Hh,w*.55);
   const h=Math.round(w*119/139),q0=p-w+h; // expected row pitch
-  let rb=null;
-  for(let i=0;i<ch0.length;i++){ // top edge of first row, then chain rows with pitch ~q
-    const top=ch0[i].p;const bot=near(ch0,top+h,Math.max(3,h*.08));if(!bot)continue;
-    const hh=bot.p-top;let q=null,qs=-1;
-    for(const o of ch0){const dq=o.p-top;if(dq>hh*1.02&&dq<hh*1.35&&o.v>qs){qs=o.v;q=dq}}
-    if(q===null)q=p-w+hh;
-    let n=1,sc=ch0[i].v+bot.v;
-    while(true){const t2=near(ch0,top+n*q,Math.max(3,q*.04));if(!t2)break;sc+=t2.v;n++}
-    if(!rb||n>rb.n||(n===rb.n&&sc>rb.sc))rb={top,hh,q,n,sc};
+  // candidate row grids: every horizontal line may be a row top; pitch from the next line ~1-1.35 cell heights
+  const filled=(x,y,hv)=>{let s=0,s2=0,c=0;for(let yy=Math.max(0,y)+4;yy<Math.min(H,y+hv)-4;yy+=2)for(let xx=x+4;xx<x+w-4;xx+=2){const v=G[yy*W+xx];s+=v;s2+=v*v;c++}if(c<20)return false;const m=s/c;return m>28&&Math.sqrt(s2/c-m*m)>12};
+  const grids=[],seen=new Set();
+  for(const c of ch0){
+    const top=c.p,bot=near(ch0,top+h,Math.max(3,h*.08)),hh=bot?bot.p-top:h;
+    const qs=[];for(const o of ch0){const dq=o.p-top;if(dq>hh*1.02&&dq<hh*1.35)qs.push(dq)}
+    if(!qs.length)qs.push(Math.round(p-w+hh));
+    for(const q of qs){
+      // normalise the phase so equal grids are tried once
+      let t0=top;while(t0-q>=-hh*.25)t0-=q;
+      const key=Math.round(t0/3)+'_'+Math.round(q/3)+'_'+Math.round(hh/3);if(seen.has(key))continue;seen.add(key);
+      const rows=[];
+      for(let y=t0;y+hh*.75<=H;y+=q){const row=[];for(let k=0;k<4;k++){const x=Math.round(x0+k*p);if(filled(x,Math.round(y),hh))row.push({x,y:Math.round(y),w,h:Math.round(hh)})}rows.push(row)}
+      grids.push(rows);
+    }
   }
-  if(!rb)return [];
-  // cells that are actually filled (not empty slots): enough contrast inside
-  const filled=(x,y)=>{let s=0,s2=0,c=0;for(let yy=y+4;yy<y+rb.hh-4;yy+=2)for(let xx=x+4;xx<x+w-4;xx+=2){const v=G[yy*W+xx];s+=v;s2+=v*v;c++}const m=s/c;return m>28&&Math.sqrt(s2/c-m*m)>12};
-  const rowAt=y=>{const row=[];if(y<0||y+rb.hh>H)return row;for(let k=0;k<4;k++){const x=Math.round(x0+k*p);if(filled(x,y))row.push({x,y,w,h:rb.hh})}return row};
-  const rows=[];
-  for(let r=0;r<rb.n;r++){const row=rowAt(Math.round(rb.top+r*rb.q));if(row.length)rows.push(row)}
-  // rows above / below the chain whose edges were too weak to be found
-  for(let y=Math.round(rb.top-rb.q);;y-=Math.round(rb.q)){const row=rowAt(y);if(!row.length)break;rows.unshift(row)}
-  for(let y=Math.round(rb.top+rb.n*rb.q);;y+=Math.round(rb.q)){const row=rowAt(y);if(!row.length)break;rows.push(row)}
-  return rows;
+  return grids;
 }
 // grid from a user-drawn rectangle around all cells (fallback)
 function gridFromRect(cv,R,nRows){
@@ -114,10 +111,18 @@ function comps(on,W,H){
   // digits: not touching the crop border, tall enough, roughly on one baseline
   let g=cs.filter(c=>c.x0>0&&c.x1<W-1&&c.y0>0&&c.y1<H-1&&c.y1-c.y0+1>=H*.14&&(c.x1-c.x0+1)/(c.y1-c.y0+1)<1.05&&c.y1-c.y0+1<H*.7);
   if(!g.length)return [];
-  const mh=Math.max(...g.map(c=>c.y1-c.y0+1));
-  g=g.filter(c=>c.y1-c.y0+1>=mh*.6);
+  // typical digit height = median of the wider glyphs (thin plate-frame lines must not set the scale)
+  const wide=g.filter(c=>c.x1-c.x0+1>=4);
+  const mh=Math.max(...(wide.length?wide:g).map(c=>c.y1-c.y0+1));
+  g=g.filter(c=>{const h=c.y1-c.y0+1;return h>=mh*.6&&h<=mh*1.25});
   const base=g.length?g.map(c=>c.y1).sort((a,b)=>a-b)[g.length>>1]:0;
-  g=g.filter(c=>Math.abs(c.y1-base)<=Math.max(2,mh*.25)).sort((a,b)=>a.x0-b.x0);
+  g=g.filter(c=>Math.abs(c.y1-base)<=Math.max(2,mh*.2)).sort((a,b)=>a.x0-b.x0);
+  // the digits form one tight cluster; drop glyphs separated from it by a wide gap (frame edges)
+  while(g.length>1){
+    const A=g[0],Z=g[g.length-1],gapL=g[1].x0-A.x1,gapR=Z.x0-g[g.length-2].x1;
+    const far=(c,gap)=>gap>mh*1.1||(c.x1-c.x0+1<=mh*.3&&gap>mh*.75); // thousands space is narrower than the plate padding
+    if(far(A,gapL)&&gapL>=gapR)g.shift();else if(far(Z,gapR))g.pop();else break;
+  }
   return g.map(c=>{const w=c.x1-c.x0+1,h=c.y1-c.y0+1,m=new Float32Array(DW*DH);
     const set=new Set(c.px);
     for(let y=0;y<DH;y++)for(let x=0;x<DW;x++){ // area sampling
@@ -153,13 +158,15 @@ async function recognize(file,progress,opt){
   const cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);
   cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
   progress&&progress('detect');
-  const rows=detect(cv);
+  const grids=detect(cv);
   const R=await refs();
+  const quick=b=>{const ix=b.w*.04,iy=b.h*.04,f=feat(cv,b.x+ix,b.y+iy,b.w-2*ix,b.h-2*iy);let best=-1;for(const r of R){const v=dot(f,r.f);if(v>best)best=v}return best};
+  let rows=[],bestV=-1;
+  for(const g of grids){let v=0;for(const row of g)for(const b of row){const s=quick(b);if(s>.6)v+=s-.6}if(v>bestV){bestV=v;rows=g}}
   const cells=[];
   rows.forEach((row,ri)=>row.forEach((b,ci)=>{
     const ix=b.w*.04,iy=b.h*.04;
     let sc=R.map(r=>({id:r.id,s:dot(feat(cv,b.x+ix,b.y+iy,b.w-2*ix,b.h-2*iy),r.f)})).sort((a,b)=>b.s-a.s);
-    // refine: small shifts / scales, best score per candidate among the top 12
     const top=sc.slice(0,12).map(o=>({id:o.id,s:o.s,f:R.find(r=>r.id===o.id).f}));
     const st=b.w*.02;
     for(const k of [.94,1,1.06])for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){
@@ -167,11 +174,13 @@ async function recognize(file,progress,opt){
       const f=feat(cv,x,y,w,h);for(const o of top){const v=dot(f,o.f);if(v>o.s)o.s=v}
     }
     sc=top.sort((a,b)=>b.s-a.s);
-    if(sc[0].s<.55)return;
+    if(sc[0].s<.6)return;
     cells.push({row:ri,col:ci,box:b,id:sc[0].id,score:sc[0].s,alt:sc.slice(1,4).map(o=>({id:o.id,s:o.s})),n:null});
   }));
+  // renumber rows that kept at least one cell
+  const used=[...new Set(cells.map(c=>c.row))].sort((a,b)=>a-b);cells.forEach(c=>c.row=used.indexOf(c.row));
   if(!opt.noOcr)for(const c of cells){const r=readNumber(cv,c.box);c.n=isNaN(r.n)?null:r.n;c.ocr=r.conf}
-  return {url,width:cv.width,height:cv.height,scale:sc,rows:rows.map(r=>r.length),cells};
+  return {url,width:cv.width,height:cv.height,scale:sc,rows:used.map(r=>cells.filter(c=>c.row===used.indexOf(r)).length),cells};
 }
 window.SHOT={recognize,detect,gridFromRect,refs,glyphs,readNumber};
 })();
