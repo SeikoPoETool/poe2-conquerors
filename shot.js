@@ -134,6 +134,10 @@ function comps(on,W,H,I){
   g=g.filter(c=>{const h=c.y1-c.y0+1;return h>=mh*.6&&h<=mh*1.25});
   const base=g.length?g.map(c=>c.y1).sort((a,b)=>a-b)[g.length>>1]:0;
   g=g.filter(c=>Math.abs(c.y1-base)<=Math.max(2,mh*.2)).sort((a,b)=>a.x0-b.x0);
+  // thin glyphs that stick out of the digit band are frame edges ('1' always sits inside the band)
+  {const wd=g.filter(c=>c.x1-c.x0+1>mh*.3);if(wd.length){const tops=wd.map(c=>c.y0).sort((a,b)=>a-b),bots=wd.map(c=>c.y1).sort((a,b)=>a-b);
+    const mt=tops[tops.length>>1],mb=bots[bots.length>>1],tol=Math.max(1,mh*.12);
+    g=g.filter(c=>c.x1-c.x0+1>mh*.3||(c.y0>=mt-tol&&c.y1<=mb+tol));}}
   // the digits form one tight cluster; drop glyphs separated from it by a wide gap (frame edges)
   while(g.length>1){
     const A=g[0],Z=g[g.length-1],gapL=g[1].x0-A.x1,gapR=Z.x0-g[g.length-2].x1;
@@ -165,6 +169,7 @@ function readNumber(cv,b){
     DT=(window.SHOT_DIGITS||[]).map(t=>({d:t.d,v:norm(Float32Array.from(t.m.split('').map(ch=>parseInt(ch,16)/15))),ar:t.ar,w:1}));
     const have=new Set(DT.map(t=>t.d));DT.push(...fontTemplates().filter(t=>!have.has(t.d)));
   }
+  // read on a canonical cell size (digit samples come from ~100-125 px wide cells)
   const gs=glyphs(cv,b);if(!gs.length)return {n:null,conf:0};
   let txt='',conf=1;
   for(const g of gs){let best=null;for(const t of DT){const s=(dot(g.v,t.v)-Math.abs(g.ar-t.ar)*.6)*t.w;if(!best||s>best.s)best={d:t.d,s}}txt+=best.d;conf=Math.min(conf,best.s)}
@@ -179,7 +184,13 @@ async function recognize(file,progress,opt){
   const cv=document.createElement('canvas');cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);
   cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
   progress&&progress('detect');
-  const grids=detect(cv);
+  // find the grid on several scales (big or blurry captures have soft edges), boxes in full-res coordinates
+  const grids=[];
+  for(const f of [1,.7,.5,.36]){
+    if(cv.width*f<300)break;
+    let c2=cv;if(f<1){c2=document.createElement('canvas');c2.width=Math.round(cv.width*f);c2.height=Math.round(cv.height*f);const g=c2.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(cv,0,0,c2.width,c2.height)}
+    for(const gr of detect(c2))grids.push(f===1?gr:gr.map(row=>row.map(b=>({x:Math.round(b.x/f),y:Math.round(b.y/f),w:Math.round(b.w/f),h:Math.round(b.h/f)}))));
+  }
   const R=await refs();
   const quick=b=>{const ix=b.w*.04,iy=b.h*.04,f=feat(cv,b.x+ix,b.y+iy,b.w-2*ix,b.h-2*iy);let best=-1;for(const r of R){const v=dot(f,r.f);if(v>best)best=v}return best};
   let rows=[],bestV=-1;
